@@ -21,10 +21,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools,ndk;28.2.13676358"
 
-      - name: Install Android NDK
+      - name: Configure Android NDK path
         run: |
-          sdkmanager "ndk;28.2.13676358"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       - uses: xmake-io/github-action-setup-xmake@v1
