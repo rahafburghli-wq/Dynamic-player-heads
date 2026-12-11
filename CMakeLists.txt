@@ -4,7 +4,7 @@ project(DynamicPlayerHeadsCore LANGUAGES CXX)
 enable_testing()
 
 add_library(dph_core INTERFACE)
-target_include_directories(dph_core INTERFACE \${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(dph_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(dph_core INTERFACE cxx_std_17)
 
 add_executable(dph_core_tests tests/test_core.cpp)
