@@ -30,23 +30,41 @@ jobs:
           test -d "$ANDROID_HOME/ndk/28.2.13676358"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
-      - uses: xmake-io/github-action-setup-xmake@v1
+      - name: Checkout matching Preloader Android API headers
+        uses: actions/checkout@v4
+        with:
+          repository: LiteLDev/preloader-android
+          ref: cc08b40a31471d3e2dedb267f5f17b28da2b0604
+          path: third_party/preloader-android
 
-      - name: Configure ARM64 Preloader build
-        run: xmake -P android f -p android -a arm64-v8a -m release --ndk="$ANDROID_NDK_HOME" -y
-
-      - name: Build Android native library
-        run: xmake -P android -y
+      - name: Compile Android ARM64 native mod
+        shell: bash
+        run: |
+          set -euo pipefail
+          compiler="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
+          test -x "$compiler"
+          mkdir -p dist/staging
+          "$compiler" \
+            -std=c++20 -O2 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden \
+            -ffunction-sections -fdata-sections \
+            -I third_party/preloader-android/include \
+            -I src \
+            -shared src/android/AndroidMod.cpp \
+            -o dist/staging/libdynamic_player_heads.so \
+            -Wl,--unresolved-symbols=ignore-all \
+            -Wl,--gc-sections \
+            -Wl,-z,max-page-size=16384
+          llvm_readelf="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$llvm_readelf" -h dist/staging/libdynamic_player_heads.so
+          "$llvm_readelf" -Ws dist/staging/libdynamic_player_heads.so | grep -q PLGetModRegistration
 
       - name: Package Android 1.26.70 mod
         shell: bash
         run: |
           set -euo pipefail
-          library="$(find android/build -type f -name 'libdynamic_player_heads.so' -print -quit)"
-          test -n "$library"
           stage="dist/DynamicPlayerHeads-Android-1.26.70"
           mkdir -p "$stage"
-          cp "$library" "$stage/libdynamic_player_heads.so"
+          cp dist/staging/libdynamic_player_heads.so "$stage/libdynamic_player_heads.so"
           cp android/manifest.json "$stage/manifest.json"
           (cd "$stage" && zip -9 -r ../DynamicPlayerHeads-Android-1.26.70.mcmod .)
           cp dist/DynamicPlayerHeads-Android-1.26.70.mcmod dist/DynamicPlayerHeads-Android-1.26.70.levipack

@@ -4,7 +4,7 @@ This target is separate from the Windows LeviLamina client build.
 
 ## Target
 
-- Bedrock 1.26.70.x
+- Bedrock 1.26.70
 - ARM64 Android
 - Preloader Android native mod package
 - Outputs: .mcmod and .levipack ZIP aliases containing the same native library and manifest
@@ -21,4 +21,4 @@ The runtime signature and skin structure references are adapted independently fr
 
 GitHub Actions workflow: .github/workflows/android-1.26.70.yml
 
-The workflow builds the Preloader native library with Android NDK 28.2.13676358 for arm64-v8a and packages both .mcmod and .levipack artifacts.
+The workflow checks out the pinned Preloader Android API headers, compiles the native mod directly with the Android NDK 28.2.13676358 for arm64-v8a, verifies the exported Preloader registration symbol, then packages both .mcmod and .levipack artifacts. Preloader itself is part of the LeviLauncher runtime; the mod's imported Preloader API symbols are resolved by the loader when the mod is loaded.
