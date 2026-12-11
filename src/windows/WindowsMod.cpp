@@ -28,8 +28,8 @@
 #include "mc/world/level/Level.h"
 #include "mc/world/level/PlayerLocationReceiver.h"
 #include "mc/world/level/PlayerListManager.h"
-#include "mc/world/level/PlayerListManager.h"
 #include "mc/world/actor/player/Player.h"
+#include "mc/world/actor/player/PlayerListEntry.h"
 #include "mc/world/actor/player/SerializedSkinRef.h"
 #include "mc/world/actor/player/SerializedSkinImpl.h"
 #include "mc/world/actor/player/SkinImage.h"
@@ -126,12 +126,10 @@ bool updateSkinCache(
     std::int64_t actorId,
     std::uint64_t frame
 ) {
-    auto& skinPointer = player.mSkin.get();
-    if (!skinPointer) {
+    SerializedSkinRef* skinRef = player.mSkin.get();
+    if (skinRef == nullptr) {
         return false;
     }
-
-    SerializedSkinRef* skinRef = skinPointer.get();
     auto skinOwner = skinRef->mSkinImpl.get();
     if (!skinOwner) {
         return false;
