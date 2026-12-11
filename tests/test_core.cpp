@@ -119,14 +119,25 @@ void testLocatorProjection() {
     require(std::abs(center.centerY - 28.0f) < 0.01f, "marker vertically centered");
 
     const float sixtyDegrees = dph::kPi / 3.0f;
-    const dph::Vec3 edge{
+    const dph::Vec3 eastEdge{
         std::sin(sixtyDegrees) * 20.0f,
         64.0f,
         std::cos(sixtyDegrees) * 20.0f
     };
-    const auto atEdge = dph::projectMarker(bar, local, edge, 0.0f);
-    require(atEdge.visible, "player at horizontal FOV edge should appear");
-    require(std::abs(atEdge.centerX - 500.0f) < 0.1f, "FOV edge maps to bar edge");
+    const auto atEastEdge = dph::projectMarker(bar, local, eastEdge, 0.0f);
+    require(atEastEdge.visible, "player at east horizontal FOV edge should appear");
+    require(std::abs(atEastEdge.centerX - 100.0f) < 0.1f,
+            "east FOV edge maps to left side of the bar");
+
+    const dph::Vec3 westEdge{
+        -std::sin(sixtyDegrees) * 20.0f,
+        64.0f,
+        std::cos(sixtyDegrees) * 20.0f
+    };
+    const auto atWestEdge = dph::projectMarker(bar, local, westEdge, 0.0f);
+    require(atWestEdge.visible, "player at west horizontal FOV edge should appear");
+    require(std::abs(atWestEdge.centerX - 500.0f) < 0.1f,
+            "west FOV edge maps to right side of the bar");
 
     const dph::Vec3 outside{
         std::sin(sixtyDegrees + 0.1f) * 20.0f,
@@ -195,7 +206,7 @@ void testCardinalPositions() {
     require(!southFacing[static_cast<std::size_t>(dph::Cardinal::East)].visible,
             "east label outside a 120-degree view when facing south");
 
-    const auto eastFacing = dph::projectCardinals(bar, dph::kPi * 0.5f);
+    const auto eastFacing = dph::projectCardinals(bar, -dph::kPi * 0.5f);
     require(eastFacing[static_cast<std::size_t>(dph::Cardinal::East)].visible,
             "east label visible when facing east");
     require(std::abs(eastFacing[static_cast<std::size_t>(dph::Cardinal::East)].x - 300.0f) < 0.01f,

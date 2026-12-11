@@ -70,7 +70,7 @@ inline MarkerPlacement projectMarker(
     }
 
     // Minecraft's +Z axis is south; yaw 0 therefore faces south.
-    const float bearing = std::atan2(dx, dz);
+    const float bearing = std::atan2(-dx, dz);
     const float relative = wrapAngle(bearing - cameraYawRadians);
     const float halfFov = horizontalFovRadians * 0.5f;
     if (std::abs(relative) > halfFov) {
@@ -109,9 +109,10 @@ inline std::array<CardinalPosition, 4> projectCardinals(
     float cameraYawRadians,
     float horizontalFovRadians = kDefaultHorizontalFov) noexcept {
 
-    // +Z=south, +X=east, -Z=north, -X=west.
+    // Bedrock yaw convention: 0=south, -90 degrees=east,
+    // +/-180 degrees=north, +90 degrees=west.
     constexpr std::array<float, 4> bearings{
-        kPi, kPi * 0.5f, 0.0f, -kPi * 0.5f
+        kPi, -kPi * 0.5f, 0.0f, kPi * 0.5f
     };
 
     std::array<CardinalPosition, 4> result{};
