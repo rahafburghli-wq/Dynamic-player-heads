@@ -32,9 +32,6 @@ jobs:
 
       - uses: xmake-io/github-action-setup-xmake@v1
 
-      - name: Update xmake package repositories
-        run: xmake -P android repo -u
-
       - name: Configure ARM64 Preloader build
         run: xmake -P android f -p android -a arm64-v8a -m release --ndk="$ANDROID_NDK_HOME" -y
 
