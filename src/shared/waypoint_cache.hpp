@@ -99,7 +99,6 @@ public:
     std::size_t size() const noexcept { return mEntries.size(); }
 
     void clear() noexcept { mEntries.clear(); }
-    std::size_t size() const noexcept { return mEntries.size(); }
 
 private:
     std::unordered_map<std::int64_t, CachedWaypoint> mEntries;

@@ -81,6 +81,10 @@ public:
         }
     }
 
+    bool erase(const PlayerKey& key) noexcept {
+        return mEntries.erase(key) != 0;
+    }
+
     void clear() noexcept { mEntries.clear(); }
     std::size_t size() const noexcept { return mEntries.size(); }
 
