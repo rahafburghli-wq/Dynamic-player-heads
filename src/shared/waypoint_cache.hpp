@@ -15,7 +15,11 @@ struct MarkerColor {
     std::uint8_t b = 0;
     std::uint8_t a = 255;
 
-    friend bool operator==(const MarkerColor&, const MarkerColor&) = default;
+    friend constexpr bool operator==(const MarkerColor& lhs,
+                                     const MarkerColor& rhs) noexcept {
+        return lhs.r == rhs.r && lhs.g == rhs.g &&
+               lhs.b == rhs.b && lhs.a == rhs.a;
+    }
 };
 
 struct WaypointUpdate {
