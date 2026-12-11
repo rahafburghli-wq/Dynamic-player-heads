@@ -33,16 +33,13 @@ jobs:
       - uses: xmake-io/github-action-setup-xmake@v1
 
       - name: Update xmake package repositories
-        working-directory: android
-        run: xmake repo -u
+        run: xmake -P android repo -u
 
       - name: Configure ARM64 Preloader build
-        working-directory: android
-        run: xmake f -p android -a arm64-v8a -m release --ndk="$ANDROID_NDK_HOME" -y
+        run: xmake -P android f -p android -a arm64-v8a -m release --ndk="$ANDROID_NDK_HOME" -y
 
       - name: Build Android native library
-        working-directory: android
-        run: xmake -y
+        run: xmake -P android -y
 
       - name: Package Android 1.26.70 mod
         shell: bash
