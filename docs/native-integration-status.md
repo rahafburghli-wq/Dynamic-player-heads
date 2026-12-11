@@ -17,9 +17,9 @@ The [LeviLamina](https://github.com/LiteLDev/LeviLamina) client SDK exposes:
 - Level::getPlayerLocationReceiver() and PlayerLocationReceiver::mCurrentPlayerLocationData, which store server-provided player locations keyed by ActorUniqueID.
 - Player::mSkin and SerializedSkinRef for reading active skin data.
 
-The vanilla HudLocatorBarRenderer::render method is marked non-linkable in Lamium's research notes. The Windows implementation should therefore use the outer UI-render event and the locator control's live bounds rather than assume a direct hook into that renderer.
+The Mojang bedrock-samples HUD definition identifies the custom control as `locator_bar` (`locator_bar@locator_bar`). The vanilla HudLocatorBarRenderer::render method is marked non-linkable in Lamium's research notes. The Windows implementation should therefore use the outer UI-render event and the locator control's live bounds rather than assume a direct hook into that renderer.
 
-The client marker list should be derived from the server-provided location data and matched to actors by ActorUniqueID. This avoids drawing markers for arbitrary client-visible actors that the server has not supplied to the locator system.
+The client marker list should be derived from the server-provided location data and matched to actors by ActorUniqueID. This avoids drawing markers for arbitrary client-visible actors that the server has not supplied to the locator system. The `LocatorBarWaypointPayload` also carries a `ServerWaypoint::Payload`; its optional `mActorID`, `mColor`, `mWorldPosition`, and `mIsVisible` fields provide the authoritative actor-to-color mapping. The adapter should cache partial updates by actor ID and retain the ring color supplied by the server rather than inventing a local color.
 
 ### Platform and version gates
 

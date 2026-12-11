@@ -98,7 +98,11 @@ inline bool extractHead(const SkinImageView& skin, HeadPixels& output) noexcept 
 
             std::array<std::uint8_t, 4> pixel{};
             sampleLayer(8, 8, x, y, pixel.data(), false);
-            sampleLayer(40, 8, x, y, pixel.data(), true);
+            // Legacy 64x32 skins do not contain the outer head layer; the
+            // same atlas coordinates belong to the body/leg area there.
+            if (skin.height >= 64u * scale) {
+                sampleLayer(40, 8, x, y, pixel.data(), true);
+            }
 
             for (std::size_t dy = 0; dy < upscale; ++dy) {
                 for (std::size_t dx = 0; dx < upscale; ++dx) {

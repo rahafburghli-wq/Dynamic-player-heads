@@ -1,5 +1,6 @@
 #include "shared/head_cache.hpp"
 #include "shared/locator_math.hpp"
+#include "shared/waypoint_cache.hpp"
 
 #include <array>
 #include <cmath>
@@ -52,6 +53,33 @@ void testSkinExtractionAndHatComposite() {
 
     dph::SkinImageView invalid{skin.data(), 64, 64, 64};
     require(!dph::extractHead(invalid, head), "truncated skin must be rejected");
+}
+
+void testLegacySkinHasNoHatLayer() {
+    std::array<std::uint8_t, 64 * 32 * 4> skin{};
+    for (std::uint32_t y = 8; y < 16; ++y) {
+        for (std::uint32_t x = 8; x < 16; ++x) {
+            const std::size_t offset = (y * 64u + x) * 4u;
+            skin[offset + 0] = 220;
+            skin[offset + 1] = 30;
+            skin[offset + 2] = 30;
+            skin[offset + 3] = 255;
+        }
+        // This atlas region is not a hat on a 64x32 skin.
+        for (std::uint32_t x = 40; x < 48; ++x) {
+            const std::size_t offset = (y * 64u + x) * 4u;
+            skin[offset + 0] = 0;
+            skin[offset + 1] = 0;
+            skin[offset + 2] = 255;
+            skin[offset + 3] = 255;
+        }
+    }
+
+    dph::HeadPixels head{};
+    const dph::SkinImageView view{skin.data(), skin.size(), 64, 32};
+    require(dph::extractHead(view, head), "valid legacy 64x32 skin should extract");
+    require(head[0] == 220 && head[1] == 30 && head[2] == 30,
+            "legacy skin must not read body atlas pixels as a hat");
 }
 
 void testDynamicSkinCache() {
@@ -119,6 +147,46 @@ void testLocatorProjection() {
             "far head reaches configured minimum size");
 }
 
+void testWaypointCachePreservesServerColor() {
+    dph::WaypointCache cache;
+    const dph::MarkerColor serverColor{20, 80, 230, 255};
+    dph::WaypointUpdate initial;
+    initial.actorId = 42;
+    initial.position = dph::Vec3{10.0f, 64.0f, 20.0f};
+    initial.color = serverColor;
+    initial.visible = true;
+    initial.frame = 1;
+
+    require(cache.apply(initial), "first server waypoint creates cache entry");
+    require(cache.drawable(42), "complete visible waypoint is drawable");
+    require(cache.find(42)->color == serverColor, "exact server marker color is retained");
+
+    dph::WaypointUpdate positionOnly;
+    positionOnly.actorId = 42;
+    positionOnly.position = dph::Vec3{11.0f, 64.0f, 21.0f};
+    positionOnly.frame = 2;
+    cache.apply(positionOnly);
+    require(cache.find(42)->color == serverColor,
+            "position-only update must preserve the server ring color");
+
+    dph::WaypointUpdate hide;
+    hide.actorId = 42;
+    hide.visible = false;
+    hide.frame = 3;
+    cache.apply(hide);
+    require(!cache.drawable(42), "invisible server waypoint must not be drawn");
+
+    dph::WaypointUpdate colorOnly;
+    colorOnly.actorId = 77;
+    colorOnly.color = dph::MarkerColor{200, 40, 50, 255};
+    colorOnly.frame = 4;
+    cache.apply(colorOnly);
+    require(!cache.drawable(77), "color without an authoritative position is not drawable");
+
+    cache.prune(20, 4);
+    require(cache.size() == 0, "expired server waypoints are removed");
+}
+
 void testCardinalPositions() {
     const dph::Rect bar{0.0f, 0.0f, 600.0f, 18.0f};
     const auto southFacing = dph::projectCardinals(bar, 0.0f);
@@ -138,8 +206,10 @@ void testCardinalPositions() {
 
 int main() {
     testSkinExtractionAndHatComposite();
+    testLegacySkinHasNoHatLayer();
     testDynamicSkinCache();
     testLocatorProjection();
+    testWaypointCachePreservesServerColor();
     testCardinalPositions();
     std::cout << "All Dynamic Player Heads core tests passed.\n";
     return 0;
