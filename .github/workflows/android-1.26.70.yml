@@ -37,6 +37,13 @@ jobs:
           ref: cc08b40a31471d3e2dedb267f5f17b28da2b0604
           path: third_party/preloader-android
 
+      - name: Checkout fmt headers for Preloader Logger
+        uses: actions/checkout@v4
+        with:
+          repository: fmtlib/fmt
+          ref: 11.2.0
+          path: third_party/fmt
+
       - name: Compile Android ARM64 native mod
         shell: bash
         run: |
@@ -45,9 +52,10 @@ jobs:
           test -x "$compiler"
           mkdir -p dist/staging
           "$compiler" \
-            -std=c++20 -O2 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden \
+            -std=c++20 -O2 -fPIC -DFMT_HEADER_ONLY -fvisibility=hidden -fvisibility-inlines-hidden \
             -ffunction-sections -fdata-sections \
             -I third_party/preloader-android/include \
+            -I third_party/fmt/include \
             -I src \
             -shared src/android/AndroidMod.cpp \
             -o dist/staging/libdynamic_player_heads.so \
