@@ -64,7 +64,8 @@ jobs:
             -Wl,-z,max-page-size=16384
           llvm_readelf="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           "$llvm_readelf" -h dist/staging/libdynamic_player_heads.so
-          "$llvm_readelf" -Ws dist/staging/libdynamic_player_heads.so | grep -q PLGetModRegistration
+          "$llvm_readelf" -Ws dist/staging/libdynamic_player_heads.so > dist/staging/symbols.txt
+          grep -q PLGetModRegistration dist/staging/symbols.txt
 
       - name: Package Android 1.26.70 mod
         shell: bash
