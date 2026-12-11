@@ -1,0 +1,64 @@
+name: Android Bedrock 1.26.70 ARM64 build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/shared/**"
+      - "src/android/**"
+      - "android/**"
+      - ".github/workflows/android-1.26.70.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+
+      - name: Update xmake package repositories
+        working-directory: android
+        run: xmake repo -u
+
+      - name: Configure ARM64 Preloader build
+        working-directory: android
+        run: xmake f -p android -a arm64-v8a -m release --ndk="$ANDROID_NDK_HOME" -y
+
+      - name: Build Android native library
+        working-directory: android
+        run: xmake -y
+
+      - name: Package Android 1.26.70 mod
+        shell: bash
+        run: |
+          set -euo pipefail
+          library="$(find android/build -type f -name 'libdynamic_player_heads.so' -print -quit)"
+          test -n "$library"
+          stage="dist/DynamicPlayerHeads-Android-1.26.70"
+          mkdir -p "$stage"
+          cp "$library" "$stage/libdynamic_player_heads.so"
+          cp android/manifest.json "$stage/manifest.json"
+          (cd "$stage" && zip -9 -r ../DynamicPlayerHeads-Android-1.26.70.mcmod .)
+          cp dist/DynamicPlayerHeads-Android-1.26.70.mcmod dist/DynamicPlayerHeads-Android-1.26.70.levipack
+          unzip -t dist/DynamicPlayerHeads-Android-1.26.70.mcmod
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dynamic-Player-Heads-Android-1.26.70-ARM64
+          path: |
+            dist/*.mcmod
+            dist/*.levipack
+          if-no-files-found: error

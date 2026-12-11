@@ -1,0 +1,11 @@
+{
+  "type": "preload-native",
+  "name": "DynamicPlayerHeads",
+  "author": "rahafburghli-wq",
+  "description": "Replaces locator-bar player dots with the matching active skin head on Android.",
+  "version": "0.1.0",
+  "minecraft_versions": ["1.26.70"],
+  "entry": "libdynamic_player_heads.so",
+  "overwrite_files": [],
+  "overwrite_folders": []
+}

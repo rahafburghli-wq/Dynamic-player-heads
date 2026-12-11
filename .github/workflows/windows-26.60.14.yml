@@ -37,6 +37,11 @@ jobs:
         with:
           llvm-version: 22
 
+      - name: Setup MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       - name: Update xmake repositories
         run: xmake repo -u
 
