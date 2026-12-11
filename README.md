@@ -1,29 +1,29 @@
 # Dynamic Player Heads
 
-A native Minecraft Bedrock client mod concept: replace the vanilla player locator-bar dot with the matching player's live skin head, including the outer hat layer, while retaining the dot's team/player color as a ring.
+A native Minecraft Bedrock client mod that replaces each vanilla player locator-bar dot with that player's active skin head, including the outer hat layer, while retaining the server-provided marker color as a ring.
 
-## Planned behavior
+## Intended behavior
 
-- Read player skins from the active client session (no external skin website or manual texture edits).
-- Cache head textures by actor identity and update them when skin pixels change.
-- Composite the outer head/hat layer over the base face.
-- Keep the vanilla marker's color as an outline around the head.
-- Scale the head uniformly by distance without changing its aspect ratio.
-- Optional N / E / S / W compass labels.
-- Separate Android ARM64 LeviLauncher and Windows x64 LeviLamina client builds.
+- Read player skins from the active client session, not an external skin website.
+- Match heads to authoritative server locator waypoints by ActorUniqueID.
+- Cache head textures and refresh them only when skin-head pixels change.
+- Preserve each server marker's ring color and visibility state.
+- Scale heads uniformly by distance.
+- Optionally display N / E / S / W compass labels.
+- Ship separate Android ARM64 LeviLauncher and Windows x64 LeviLamina builds when matching engine inputs are available.
 
-## Current project status
+## Current status
 
-The shared, platform-independent head extraction, skin cache, authoritative waypoint cache, marker projection, renderer-neutral overlay pipeline, and tests are in the repository. The shared overlay pipeline now joins each server-provided actor ID to that actor's active skin, preserves the server marker color, emits distance-scaled draw commands, and optionally projects compass labels. The native client adapters are **not yet release-ready**. No .levipack or Windows DLL is published from this commit.
+The platform-independent C++ core and renderer-neutral overlay pipeline are implemented. The complete test suite passes on both Ubuntu and Windows in [GitHub Actions run #7](https://github.com/rahafburghli-wq/Dynamic-player-heads/actions/runs/48793596162).
 
-The Android adapter still needs the exact target libminecraftpe.so to validate version-specific HUD hooks for the target client. The Windows adapter needs a LeviLamina client SDK package for the same Bedrock runtime as the target game. The official LeviLamina package feed checked for this project currently exposes 26.60.x releases (latest checked: 26.60.14), not a 26.70.x client package. A 26.60.x DLL will not be advertised as compatible with a 1.26.70.x game.
+**This is not yet an installable mod.** Native HUD rendering, active-skin extraction, and texture upload adapters remain to be implemented and tested in the game. The intended target is Bedrock 1.26.70.3; the matching Windows LeviLamina runtime data/generated bindings and Android libminecraftpe.so are still required. Do not use a 26.60.x client DLL for 1.26.70.3.
+
+See [docs/native-integration-status.md](docs/native-integration-status.md) for verified engine integration references, compatibility gates, and remaining work.
 
 ## Build the shared core tests
 
-~~~sh
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-~~~
+Run these commands from the repository root:
 
-See docs/native-integration-status.md for the engine-side work and compatibility gates.
+- cmake -S . -B build
+- cmake --build build
+- ctest --test-dir build --output-on-failure
