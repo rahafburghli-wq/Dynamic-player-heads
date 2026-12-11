@@ -8,8 +8,12 @@ option("target_type")
     set_values("client")
 option_end()
 
-add_requires("levilamina v26.60.14", {configs = {target_type = "client"}})
+add_requires("levilamina 26.60.14", {configs = {target_type = "client"}})
 add_requires("levibuildscript")
+
+if is_plat("windows") then
+    set_toolchains("clang-cl")
+end
 
 if not has_config("vs_runtime") then
     set_runtimes("MD")
