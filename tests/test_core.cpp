@@ -1,0 +1,146 @@
+#include "shared/head_cache.hpp"
+#include "shared/locator_math.hpp"
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+
+namespace {
+
+void require(bool condition, const char* message) {
+    if (!condition) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
+}
+
+std::array<std::uint8_t, 64 * 64 * 4> makeSkin() {
+    std::array<std::uint8_t, 64 * 64 * 4> skin{};
+    for (std::uint32_t y = 8; y < 16; ++y) {
+        for (std::uint32_t x = 8; x < 16; ++x) {
+            const std::size_t offset = (y * 64u + x) * 4u;
+            skin[offset + 0] = 255;
+            skin[offset + 1] = 0;
+            skin[offset + 2] = 0;
+            skin[offset + 3] = 255;
+        }
+        for (std::uint32_t x = 40; x < 48; ++x) {
+            const std::size_t offset = (y * 64u + x) * 4u;
+            skin[offset + 0] = 0;
+            skin[offset + 1] = 0;
+            skin[offset + 2] = 255;
+            skin[offset + 3] = 128;
+        }
+    }
+    return skin;
+}
+
+void testSkinExtractionAndHatComposite() {
+    auto skin = makeSkin();
+    dph::HeadPixels head{};
+    const dph::SkinImageView view{skin.data(), skin.size(), 64, 64};
+    require(dph::extractHead(view, head), "valid 64x64 skin should extract");
+
+    // Red base blended with a 50%-alpha blue hat pixel.
+    require(head[0] >= 126 && head[0] <= 128, "hat composite red channel");
+    require(head[1] == 0, "hat composite green channel");
+    require(head[2] >= 127 && head[2] <= 129, "hat composite blue channel");
+    require(head[3] == 255, "opaque base face stays opaque");
+
+    dph::SkinImageView invalid{skin.data(), 64, 64, 64};
+    require(!dph::extractHead(invalid, head), "truncated skin must be rejected");
+}
+
+void testDynamicSkinCache() {
+    auto skin = makeSkin();
+    dph::HeadCache<std::string> cache;
+    const dph::SkinImageView view{skin.data(), skin.size(), 64, 64};
+
+    require(cache.update("player-A", view, 1), "first skin creates cache entry");
+    const auto* first = cache.find("player-A");
+    require(first != nullptr && first->textureRevision == 1, "initial revision");
+
+    require(!cache.update("player-A", view, 2), "unchanged head should not re-upload");
+    require(cache.find("player-A")->textureRevision == 1, "revision stable on unchanged pixels");
+
+    // Mutate one pixel in the front-face atlas to simulate a skin change.
+    const std::size_t changed = (8u * 64u + 8u) * 4u;
+    skin[changed + 0] = 20;
+    skin[changed + 1] = 220;
+    skin[changed + 2] = 20;
+    const dph::SkinImageView changedView{skin.data(), skin.size(), 64, 64};
+    require(cache.update("player-A", changedView, 3), "changed skin updates cache");
+    require(cache.find("player-A")->textureRevision == 2, "skin revision increments");
+
+    cache.prune(20, 4);
+    require(cache.size() == 0, "stale player cache entry is pruned");
+}
+
+void testLocatorProjection() {
+    const dph::Rect bar{100.0f, 20.0f, 400.0f, 16.0f};
+    const dph::Vec3 local{0.0f, 64.0f, 0.0f};
+    // +Z is south, so yaw zero faces this target.
+    const dph::Vec3 ahead{0.0f, 64.0f, 30.0f};
+    const auto center = dph::projectMarker(bar, local, ahead, 0.0f);
+
+    require(center.visible, "player straight ahead should appear");
+    require(std::abs(center.centerX - 300.0f) < 0.01f, "straight ahead is centered");
+    require(std::abs(center.centerY - 28.0f) < 0.01f, "marker vertically centered");
+
+    const float sixtyDegrees = dph::kPi / 3.0f;
+    const dph::Vec3 edge{
+        std::sin(sixtyDegrees) * 20.0f,
+        64.0f,
+        std::cos(sixtyDegrees) * 20.0f
+    };
+    const auto atEdge = dph::projectMarker(bar, local, edge, 0.0f);
+    require(atEdge.visible, "player at horizontal FOV edge should appear");
+    require(std::abs(atEdge.centerX - 500.0f) < 0.1f, "FOV edge maps to bar edge");
+
+    const dph::Vec3 outside{
+        std::sin(sixtyDegrees + 0.1f) * 20.0f,
+        64.0f,
+        std::cos(sixtyDegrees + 0.1f) * 20.0f
+    };
+    require(!dph::projectMarker(bar, local, outside, 0.0f).visible,
+            "player outside horizontal FOV should not appear");
+
+    const auto nearHead = dph::projectMarker(bar, local, ahead, 0.0f,
+                                              dph::kDefaultHorizontalFov, 14.0f, 9.0f, 100.0f);
+    const dph::Vec3 farAhead{0.0f, 64.0f, 120.0f};
+    const auto farHead = dph::projectMarker(bar, local, farAhead, 0.0f,
+                                             dph::kDefaultHorizontalFov, 14.0f, 9.0f, 100.0f);
+    require(nearHead.faceSize > farHead.faceSize,
+            "farther player heads should scale down uniformly");
+    require(std::abs(farHead.faceSize - 9.0f) < 0.01f,
+            "far head reaches configured minimum size");
+}
+
+void testCardinalPositions() {
+    const dph::Rect bar{0.0f, 0.0f, 600.0f, 18.0f};
+    const auto southFacing = dph::projectCardinals(bar, 0.0f);
+    require(southFacing[static_cast<std::size_t>(dph::Cardinal::South)].visible,
+            "south label visible when facing south");
+    require(!southFacing[static_cast<std::size_t>(dph::Cardinal::East)].visible,
+            "east label outside a 120-degree view when facing south");
+
+    const auto eastFacing = dph::projectCardinals(bar, dph::kPi * 0.5f);
+    require(eastFacing[static_cast<std::size_t>(dph::Cardinal::East)].visible,
+            "east label visible when facing east");
+    require(std::abs(eastFacing[static_cast<std::size_t>(dph::Cardinal::East)].x - 300.0f) < 0.01f,
+            "facing cardinal label centers on bar");
+}
+
+} // namespace
+
+int main() {
+    testSkinExtractionAndHatComposite();
+    testDynamicSkinCache();
+    testLocatorProjection();
+    testCardinalPositions();
+    std::cout << "All Dynamic Player Heads core tests passed.\n";
+    return 0;
+}
