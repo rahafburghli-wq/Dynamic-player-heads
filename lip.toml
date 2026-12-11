@@ -1,0 +1,21 @@
+format = 4
+id = "github.com/rahafburghli-wq/Dynamic-player-heads"
+version = "0.1.0"
+
+[info]
+name = "Dynamic Player Heads"
+description = "Shows each player's live skin head in the Bedrock locator bar."
+tags = ["client", "hud", "utility"]
+logo = ""
+
+[[variants.""]]
+side = "client"
+platform = "win-x64"
+
+[variants."".deps]
+"github.com/LiteLDev/LeviLamina" = "26.60.14"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://{{id}}/releases/download/v{{version}}/dynamic-player-heads-26.60.14-client-windows-x64.zip"]
+place = [{ src = "dynamic-player-heads/", dest = "mods/dynamic-player-heads/" }]

@@ -1,0 +1,65 @@
+name: Windows LeviLamina 26.60.14 client build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/shared/**"
+      - "src/windows/**"
+      - "xmake.lua"
+      - "manifest.json"
+      - ".github/workflows/windows-26.60.14.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: "3.0.0"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/AppData/Local/.xmake
+          key: xmake-levilamina-26.60.14-${{ hashFiles('xmake.lua') }}
+          restore-keys: |
+            xmake-levilamina-26.60.14-
+
+      - name: Setup LLVM
+        uses: ZhongRuoyu/setup-llvm@v0
+        with:
+          llvm-version: 22
+
+      - name: Update xmake repositories
+        run: xmake repo -u
+
+      - name: Configure LeviLamina client dependency
+        run: xmake f -a x64 -m release -p windows -v --target_type=client -y
+
+      - name: Build native mod
+        run: xmake -v -y
+
+      - name: Collect package
+        shell: pwsh
+        run: |
+          $manifest = Get-ChildItem -Path bin -Filter manifest.json -Recurse | Select-Object -First 1
+          if (-not $manifest) { throw "LeviLamina modpacker did not produce manifest.json." }
+          $modDir = $manifest.Directory.FullName
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path (Join-Path $modDir '*') -DestinationPath 'dist/dynamic-player-heads-26.60.14-client-windows-x64.zip' -Force
+          if (-not (Test-Path 'dist/dynamic-player-heads-26.60.14-client-windows-x64.zip')) { throw "Windows package was not created." }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Dynamic-Player-Heads-Windows-LeviLamina-26.60.14
+          path: |
+            dist/*.zip
+            bin/
+          if-no-files-found: error
