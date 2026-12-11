@@ -16,6 +16,5 @@ platform = "win-x64"
 "github.com/LiteLDev/LeviLamina" = "26.60.14"
 
 [[variants."".assets]]
-type = "zip"
+type = "mcmod"
 urls = ["https://{{id}}/releases/download/v{{version}}/dynamic-player-heads-26.60.14-client-windows-x64.zip"]
-place = [{ src = "dynamic-player-heads/", dest = "mods/dynamic-player-heads/" }]
