@@ -14,7 +14,7 @@ A native Minecraft Bedrock client mod concept: replace the vanilla player locato
 
 ## Current project status
 
-The shared, platform-independent head extraction, cache, marker projection, and tests are in the repository. The native client adapters are **not yet release-ready**. No .levipack or Windows DLL is published from this commit.
+The shared, platform-independent head extraction, skin cache, authoritative waypoint cache, marker projection, renderer-neutral overlay pipeline, and tests are in the repository. The shared overlay pipeline now joins each server-provided actor ID to that actor's active skin, preserves the server marker color, emits distance-scaled draw commands, and optionally projects compass labels. The native client adapters are **not yet release-ready**. No .levipack or Windows DLL is published from this commit.
 
 The Android adapter still needs the exact target libminecraftpe.so to validate version-specific HUD hooks for the target client. The Windows adapter needs a LeviLamina client SDK package for the same Bedrock runtime as the target game. The official LeviLamina package feed checked for this project currently exposes 26.60.x releases (latest checked: 26.60.14), not a 26.70.x client package. A 26.60.x DLL will not be advertised as compatible with a 1.26.70.x game.
 

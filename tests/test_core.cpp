@@ -1,6 +1,7 @@
 #include "shared/head_cache.hpp"
 #include "shared/locator_math.hpp"
 #include "shared/waypoint_cache.hpp"
+#include "shared/locator_overlay.hpp"
 
 #include <array>
 #include <cmath>
@@ -213,6 +214,111 @@ void testCardinalPositions() {
             "facing cardinal label centers on bar");
 }
 
+
+void testDynamicOverlayBuildsServerColoredHeadMarkers() {
+    auto skin = makeSkin();
+    const dph::SkinImageView skinView{skin.data(), skin.size(), 64, 64};
+    dph::DynamicPlayerHeadOverlay overlay;
+
+    dph::WaypointUpdate waypoint;
+    waypoint.actorId = 42;
+    waypoint.position = dph::Vec3{0.0f, 64.0f, 30.0f};
+    waypoint.color = dph::MarkerColor{20, 80, 230, 255};
+    waypoint.visible = true;
+    waypoint.frame = 1;
+    require(overlay.applyWaypointUpdate(waypoint),
+            "first authoritative waypoint is inserted");
+    require(overlay.updatePlayerSkin(42, skinView, 1),
+            "first active player skin creates a head texture");
+
+    const dph::Rect bar{100.0f, 20.0f, 400.0f, 16.0f};
+    const dph::Vec3 local{0.0f, 64.0f, 0.0f};
+    dph::LocatorOverlaySettings settings;
+    settings.showCardinals = true;
+
+    auto frame = overlay.buildFrame(bar, local, 0.0f, settings);
+    require(frame.markers.size() == 1,
+            "a waypoint with a matching active skin produces one marker");
+    const auto& marker = frame.markers.front();
+    require(marker.actorId == 42, "marker is matched by ActorUniqueID");
+    require(marker.headPixels != nullptr, "marker carries cached head pixels");
+    require(marker.textureRevision == 1, "initial texture revision is exposed");
+    require(marker.ringColor == dph::MarkerColor{20, 80, 230, 255},
+            "marker preserves the exact server-supplied ring color");
+    require(marker.placement.visible, "marker is projected into the locator bar");
+    require(std::abs(marker.placement.centerX - 300.0f) < 0.01f,
+            "straight-ahead player is centered in the bar");
+    require(frame.hasCardinals, "optional compass labels are included when enabled");
+    require(frame.cardinals[static_cast<std::size_t>(dph::Cardinal::South)].visible,
+            "south compass label is visible when facing south");
+
+    dph::WaypointUpdate positionOnly;
+    positionOnly.actorId = 42;
+    positionOnly.position = dph::Vec3{0.0f, 64.0f, 40.0f};
+    positionOnly.frame = 2;
+    overlay.applyWaypointUpdate(positionOnly);
+    frame = overlay.buildFrame(bar, local, 0.0f, settings);
+    require(frame.markers.size() == 1, "partial waypoint updates retain the marker");
+    require(frame.markers.front().ringColor == waypoint.color.value(),
+            "position-only packet retains the original server ring color");
+
+    const std::size_t changed = (8u * 64u + 8u) * 4u;
+    skin[changed + 0] = 20;
+    skin[changed + 1] = 220;
+    skin[changed + 2] = 20;
+    const dph::SkinImageView changedSkin{skin.data(), skin.size(), 64, 64};
+    require(overlay.updatePlayerSkin(42, changedSkin, 3),
+            "changed active skin triggers a texture update");
+    frame = overlay.buildFrame(bar, local, 0.0f, settings);
+    require(frame.markers.front().textureRevision == 2,
+            "renderer can detect the new skin texture revision");
+}
+
+void testDynamicOverlayDoesNotInventOrKeepStaleMarkers() {
+    auto skin = makeSkin();
+    const dph::SkinImageView skinView{skin.data(), skin.size(), 64, 64};
+    dph::DynamicPlayerHeadOverlay overlay;
+
+    dph::WaypointUpdate waypoint;
+    waypoint.actorId = 100;
+    waypoint.position = dph::Vec3{0.0f, 64.0f, 25.0f};
+    waypoint.color = dph::MarkerColor{220, 40, 50, 255};
+    waypoint.visible = true;
+    waypoint.frame = 1;
+    overlay.applyWaypointUpdate(waypoint);
+
+    const dph::Rect bar{0.0f, 0.0f, 300.0f, 18.0f};
+    const dph::Vec3 local{0.0f, 64.0f, 0.0f};
+    require(overlay.buildFrame(bar, local, 0.0f).markers.empty(),
+            "a waypoint without its player's skin is not drawn as a fake head");
+
+    require(overlay.updatePlayerSkin(100, skinView, 2),
+            "skin can arrive after the locator waypoint");
+    require(overlay.buildFrame(bar, local, 0.0f).markers.size() == 1,
+            "late skin arrival makes the existing server marker drawable");
+
+    dph::WaypointUpdate hide;
+    hide.actorId = 100;
+    hide.visible = false;
+    hide.frame = 3;
+    overlay.applyWaypointUpdate(hide);
+    require(overlay.buildFrame(bar, local, 0.0f).markers.empty(),
+            "server-hidden marker is not drawn");
+
+    dph::WaypointUpdate show;
+    show.actorId = 100;
+    show.visible = true;
+    show.position = dph::Vec3{50.0f, 64.0f, 0.0f};
+    show.frame = 4;
+    overlay.applyWaypointUpdate(show);
+    require(overlay.buildFrame(bar, local, 0.0f).markers.empty(),
+            "players outside the horizontal field of view are not drawn");
+
+    require(overlay.removePlayer(100), "player removal clears its waypoint and skin");
+    require(overlay.buildFrame(bar, local, 0.0f).markers.empty(),
+            "removed player cannot leave a stale locator head");
+}
+
 } // namespace
 
 int main() {
@@ -222,6 +328,8 @@ int main() {
     testLocatorProjection();
     testWaypointCachePreservesServerColor();
     testCardinalPositions();
+    testDynamicOverlayBuildsServerColoredHeadMarkers();
+    testDynamicOverlayDoesNotInventOrKeepStaleMarkers();
     std::cout << "All Dynamic Player Heads core tests passed.\n";
     return 0;
 }

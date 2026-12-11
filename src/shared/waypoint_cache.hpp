@@ -84,6 +84,20 @@ public:
         }
     }
 
+    /// Visits cached server waypoints without exposing the container itself.
+    template <typename Visitor>
+    void forEach(Visitor&& visitor) const {
+        for (const auto& item : mEntries) {
+            visitor(item.first, item.second);
+        }
+    }
+
+    bool erase(std::int64_t actorId) noexcept {
+        return mEntries.erase(actorId) != 0;
+    }
+
+    std::size_t size() const noexcept { return mEntries.size(); }
+
     void clear() noexcept { mEntries.clear(); }
     std::size_t size() const noexcept { return mEntries.size(); }
 
