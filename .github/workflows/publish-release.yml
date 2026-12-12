@@ -17,13 +17,13 @@ jobs:
       - name: Checkout release source
         uses: actions/checkout@v4
 
-      - name: Download Android 1.26.70 ARM64 build
+      - name: Download corrected Android 1.26.70.03 ARM64 build
         uses: actions/download-artifact@v4
         with:
           name: Dynamic-Player-Heads-Android-1.26.70-ARM64
           path: downloaded/android
           repository: ${{ github.repository }}
-          run-id: 48803991693
+          run-id: 48984345942
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download Windows LeviLamina 26.60.14 x64 build
@@ -44,34 +44,38 @@ jobs:
           windows_pack="$(find downloaded/windows -type f -name 'dynamic-player-heads-26.60.14-client-windows-x64.zip' -print -quit)"
           test -n "$android_pack"
           test -n "$windows_pack"
+          unzip -t "$android_pack"
+          unzip -t "$windows_pack"
           cp "$android_pack" release-files/DynamicPlayerHeads-Android-1.26.70.levipack
           cp "$windows_pack" release-files/DynamicPlayerHeads-Windows-LeviLamina-26.60.14-x64.zip
-          git archive --format=zip --output=release-files/DynamicPlayerHeads-Source-0.1.0.zip HEAD
+          git archive --format=zip --output=release-files/DynamicPlayerHeads-Source-0.1.1.zip HEAD
           ls -lh release-files
 
-      - name: Publish GitHub pre-release
+      - name: Publish corrected GitHub pre-release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0
+          tag_name: v0.1.1
           target_commitish: ${{ github.sha }}
-          name: Dynamic Player Heads v0.1.0
+          name: Dynamic Player Heads v0.1.1
           prerelease: true
           make_latest: false
           generate_release_notes: true
           body: |
-            ## Dynamic Player Heads 0.1.0 — testing release
+            ## Dynamic Player Heads 0.1.1 — Android compatibility fix
 
             ### Downloads
-            - **Android:** Bedrock 1.26.70, ARM64, LeviLauncher/Preloader — `DynamicPlayerHeads-Android-1.26.70.levipack`
+            - **Android:** Bedrock 1.26.70 and LeviLauncher profile 1.26.70.03, ARM64 — `DynamicPlayerHeads-Android-1.26.70.levipack`
             - **Windows:** LeviLamina 26.60.14 client, x64 — `DynamicPlayerHeads-Windows-LeviLamina-26.60.14-x64.zip`
-            - **Source:** `DynamicPlayerHeads-Source-0.1.0.zip`
+            - **Source:** `DynamicPlayerHeads-Source-0.1.1.zip`
 
-            ### Important testing notes
-            Both native packages compiled successfully in GitHub Actions and the shared C++ tests passed. Neither package has yet been verified in a live Minecraft session.
-
-            The Android adapter currently approximates the vanilla locator-bar position and uses a neutral white ring because Preloader does not expose the vanilla server marker color. The Windows adapter reads the live locator control, player location receiver, player-list marker colors, and active skin. Real multiplayer testing with multiple different player skins and outer hat layers is still required.
+            ### What changed
+            - Fixed Android manifest compatibility matching for both `1.26.70` and `1.26.70.03`. The previous release only listed `1.26.70`, which caused LeviLauncher profiles using the full `1.26.70.03` version string to reject the mod before loading it.
+            - Rebuilt and verified the Android ARM64 package.
+            
+            ### Testing status
+            Both native packages compile in CI and the shared C++ tests pass. Neither package has yet been verified in a live Minecraft session. Android still uses an approximate vanilla locator-bar position and neutral white ring; Windows reads the live locator control and server marker colors. Real multiplayer testing is still required.
           files: |
             release-files/DynamicPlayerHeads-Android-1.26.70.levipack
             release-files/DynamicPlayerHeads-Windows-LeviLamina-26.60.14-x64.zip
-            release-files/DynamicPlayerHeads-Source-0.1.0.zip
+            release-files/DynamicPlayerHeads-Source-0.1.1.zip
           fail_on_unmatched_files: true
